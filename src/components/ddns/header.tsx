@@ -1,4 +1,5 @@
-import { Globe, Wallet } from 'lucide-react';
+import { ConnectButton } from '@rainbow-me/rainbowkit';
+import { Globe } from 'lucide-react';
 
 export function Header() {
   return (
@@ -8,10 +9,7 @@ export function Header() {
           <Globe className="h-6 w-6 text-primary" />
           <h1 className="text-xl font-bold text-foreground">dDNS Vision</h1>
         </div>
-        <div className="flex items-center gap-3 rounded-full bg-card/60 px-4 py-2 border border-border/30">
-          <Wallet className="h-5 w-5 text-accent" />
-          <span className="text-sm font-mono text-muted-foreground">0x1234...5678</span>
-        </div>
+        <ConnectButton />
       </div>
     </header>
   );
