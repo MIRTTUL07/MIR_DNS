@@ -8,7 +8,14 @@ import { QueryClientProvider, QueryClient } from '@tanstack/react-query';
 
 const config = getDefaultConfig({
   appName: 'dDNS Vision',
-  projectId: 'YOUR_PROJECT_ID', // Replace with your WalletConnect project ID
+  // =================================================================================================
+  // TODO: REPLACE 'YOUR_PROJECT_ID' WITH YOUR WALLETCONNECT PROJECT ID
+  //
+  // 1. Get a Project ID at https://cloud.walletconnect.com
+  // 2. Allowlist your domain there. From the error, your domain is:
+  //    https://6000-firebase-studio-1760639124626.cluster-ancjwrkgr5dvux4qug5rbzyc2y.cloudworkstations.dev
+  // =================================================================================================
+  projectId: 'YOUR_PROJECT_ID',
   chains: [mainnet, sepolia],
   ssr: true, 
 });
