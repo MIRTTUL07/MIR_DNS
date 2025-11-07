@@ -9,11 +9,14 @@ import { QueryClientProvider, QueryClient } from '@tanstack/react-query';
 const config = getDefaultConfig({
   appName: 'dDNS Vision',
   // =================================================================================================
-  // TODO: REPLACE 'YOUR_PROJECT_ID' WITH YOUR WALLETCONNECT PROJECT ID
-  //
-  // 1. Get a Project ID at https://cloud.walletconnect.com
-  // 2. Allowlist your domain there. From the error, your domain is:
-  //    https://6000-firebase-studio-1760639124626.cluster-ancjwrkgr5dvux4qug5rbzyc2y.cloudworkstations.dev
+  // CRITICAL FIX: REPLACE 'YOUR_PROJECT_ID' WITH YOUR WALLETCONNECT PROJECT ID
+  // =================================================================================================
+  // You are seeing an error because this is a placeholder value.
+  // 1. Go to https://cloud.walletconnect.com and create a new project.
+  // 2. Copy your new Project ID.
+  // 3. Paste the Project ID below, replacing 'YOUR_PROJECT_ID'.
+  // 4. In the WalletConnect project settings, add your app's domain to the allowlist.
+  //    Your domain is: https://6000-firebase-studio-1760639124626.cluster-ancjwrkgr5dvux4qug5rbzyc2y.cloudworkstations.dev
   // =================================================================================================
   projectId: 'YOUR_PROJECT_ID',
   chains: [mainnet, sepolia],
