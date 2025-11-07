@@ -1,0 +1,67 @@
+{
+  "entities": {
+    "DomainRecord": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "DomainRecord",
+      "type": "object",
+      "description": "Represents a domain name registration and its associated information.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the DomainRecord entity."
+        },
+        "domainName": {
+          "type": "string",
+          "description": "The registered domain name."
+        },
+        "ipAddress": {
+          "type": "string",
+          "description": "The IP address associated with the domain name."
+        },
+        "ownerWallet": {
+          "type": "string",
+          "description": "The wallet address of the domain owner."
+        },
+        "registrationDate": {
+          "type": "string",
+          "description": "The date and time when the domain was registered.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "domainName",
+        "ipAddress",
+        "ownerWallet",
+        "registrationDate"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/domainRecords/{domainRecordId}",
+        "definition": {
+          "entityName": "DomainRecord",
+          "schema": {
+            "$ref": "#/backend/entities/DomainRecord"
+          },
+          "description": "Stores domain registration information. Includes denormalized 'ownerWallet' field for authorization independence.",
+          "params": [
+            {
+              "name": "domainRecordId",
+              "description": "Unique identifier for the domain record."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "The Firestore structure is designed to ensure secure and efficient domain registration and resolution, prioritizing Authorization Independence and QAPs (Rules are not Filters). We leverage denormalization to avoid `get()` calls in security rules. The structure uses a single collection `domainRecords` and enforces security based on the `ownerWallet` field within each document. This approach enables atomic operations (transactions/batches) and simplifies security rules.  Since access depends on a field in the document itself (`ownerWallet`), rather than hierarchical data, this enables Authorization Independence. This model supports listing domains owned by a specific wallet simply and securely, satisfying the required QAPs.\n\n`domainRecords`: This collection stores all domain records. Each document includes the `domainName`, `ipAddress`, `ownerWallet`, and `registrationDate`. The `ownerWallet` field is crucial for authorization; it's used to verify ownership when updating a domain or listing domains owned by a user."
+  }
+}

@@ -1,0 +1,62 @@
+/**
+ * @fileOverview Firestore Security Rules for Domain Registration.
+ *
+ * Core Philosophy:
+ * This ruleset enforces a user-ownership model for domain records, where only the owner (identified by their wallet address) can modify their domain records.
+ *
+ * Data Structure:
+ * All domain records are stored in the `/domainRecords/{domainRecordId}` collection. Each document contains the domain name, IP address, owner's wallet address (`ownerWallet`), and registration date.
+ *
+ * Key Security Decisions:
+ * - User listing of all domain records is allowed.
+ * - Domain ownership is verified using the `ownerWallet` field, which MUST match the authenticated user's wallet address.
+ * - Only the domain owner can update or delete a domain record.
+ * - No validation is performed on timestamps or other data types to support rapid iteration.
+ *
+ * Denormalization for Authorization:
+ * The `ownerWallet` field is denormalized (copied) directly into each `/domainRecords/{domainRecordId}` document. This avoids costly `get()` operations to a separate user profile collection and allows for simple, performant security rules based on direct document properties.
+ */
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    /**
+     * @description Secures domain record access and modifications.
+     * @path /domainRecords/{domainRecordId}
+     * @allow (get, list): Anyone can read domain records.
+     * @allow (create): Only an authenticated user can create a domain record if the ownerWallet matches their auth UID.
+     * @allow (update, delete): Only the owner of the domain record (identified by ownerWallet) can update or delete it.
+     * @deny (create): Creation is denied if the provided ownerWallet does not match the authenticated user's UID.
+     * @deny (update, delete): Modification or deletion is denied if the user is not the owner of the domain record.
+     * @principle Enforces document ownership for writes. Allows public reads.
+     */
+    match /domainRecords/{domainRecordId} {
+      // Helper function to check if the user is signed in
+      function isSignedIn() {
+        return request.auth != null;
+      }
+
+      // Helper function to check if the user is the owner of the domain record
+      function isOwner(ownerWallet) {
+        return isSignedIn() && request.auth.uid == ownerWallet;
+      }
+
+      // Helper function to check if the domain record exists and the user is the owner
+      function isExistingOwner(ownerWallet) {
+        return isOwner(ownerWallet) && resource != null;
+      }
+
+      // Allow anyone to read domain records
+      allow get, list: if true;
+
+      // Allow create if the user is signed in and the ownerWallet matches their auth UID
+      allow create: if isSignedIn() && request.resource.data.ownerWallet == request.auth.uid;
+
+      // Allow update if the user is the owner of the domain record and the domain record exists
+      allow update: if isExistingOwner(resource.data.ownerWallet);
+
+      // Allow delete if the user is the owner of the domain record and the domain record exists
+      allow delete: if isExistingOwner(resource.data.ownerWallet);
+    }
+  }
+}
