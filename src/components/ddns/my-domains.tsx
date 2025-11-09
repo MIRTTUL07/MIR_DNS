@@ -8,8 +8,13 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Skeleton } from '../ui/skeleton';
 import { Badge } from '../ui/badge';
+import { useWatchContractEvent } from 'wagmi'
+import { decentralizedDnsAbi } from '@/lib/abi';
+import { DNS_CONTRACT_ADDRESS } from '@/lib/config';
+import { useState } from 'react';
 
 interface DomainRecord {
+  id: string;
   domainName: string;
   ipAddress: string;
   ownerWallet: string;
@@ -30,7 +35,22 @@ export function MyDomains() {
     return query(domainCollection, where('ownerWallet', '==', connectedWallet));
   }, [domainCollection, connectedWallet]);
 
-  const { data: domains, isLoading } = useCollection<DomainRecord>(userDomainsQuery);
+  const { data: domains, isLoading, error } = useCollection<DomainRecord>(userDomainsQuery);
+
+  // This is a bit of a hack to force a re-render when a new domain is registered.
+  // A better solution would involve a more robust state management library.
+  const [_, setRender] = useState({});
+  
+  useWatchContractEvent({
+    address: DNS_CONTRACT_ADDRESS,
+    abi: decentralizedDnsAbi,
+    eventName: 'DomainRegistered',
+    onLogs(logs) {
+      console.log('New logs!', logs)
+      setRender({})
+    },
+  })
+
 
   if (!isConnected) {
     return null;
@@ -86,3 +106,5 @@ export function MyDomains() {
     </Card>
   );
 }
+
+    
