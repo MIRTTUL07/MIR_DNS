@@ -22,7 +22,7 @@ const config = getDefaultConfig({
   // 4. In the WalletConnect project settings, add your app's domain to the allowlist.
   //    Your domain is: https://6000-firebase-studio-1760639124626.cluster-ancjwrkgr5dvux4qug5rbzyc2y.cloudworkstations.dev
   // =================================================================================================
-  projectId: 'YOUR_PROJECT_ID',
+  projectId: 'e7d965a52b6e16dd45cf5fa564d05478',
   chains: [mainnet, sepolia],
   ssr: true, 
 });
