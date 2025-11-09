@@ -9,9 +9,13 @@ import { QueryClientProvider, QueryClient } from '@tanstack/react-query';
 const config = getDefaultConfig({
   appName: 'dDNS Vision',
   // =================================================================================================
-  // CRITICAL FIX: REPLACE 'YOUR_PROJECT_ID' WITH YOUR WALLETCONNECT PROJECT ID
+  //
+  // CRITICAL ACTION REQUIRED: YOU MUST REPLACE 'YOUR_PROJECT_ID' WITH A REAL WALLETCONNECT PROJECT ID
+  //
   // =================================================================================================
-  // You are seeing an error because this is a placeholder value.
+  // You are seeing connection errors because this is a placeholder value.
+  //
+  // To fix this:
   // 1. Go to https://cloud.walletconnect.com and create a new project.
   // 2. Copy your new Project ID.
   // 3. Paste the Project ID below, replacing 'YOUR_PROJECT_ID'.
