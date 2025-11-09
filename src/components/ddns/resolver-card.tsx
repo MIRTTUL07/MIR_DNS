@@ -5,7 +5,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
-import { ArrowRightCircle, CheckCircle, Loader2, PlusCircle, RefreshCw, Search, XCircle } from 'lucide-react';
+import { ArrowRightCircle, CheckCircle, Loader2, PlusCircle, RefreshCw, Search, ShieldQuestion, XCircle } from 'lucide-react';
 import { useAccount, useReadContract, useWriteContract, useWaitForTransactionReceipt } from 'wagmi';
 import { useAuth, useFirestore, useUser } from '@/firebase';
 import { initiateAnonymousSignIn } from '@/firebase/non-blocking-login';
@@ -24,7 +24,7 @@ type ResultState = {
 export function ResolverCard() {
   const [domainName, setDomainName] = useState('');
   const [ipAddress, setIpAddress] = useState('');
-  const [actionLoading, setActionLoading] = useState<'register' | 'update' | 'resolve' | null>(null);
+  const [actionLoading, setActionLoading] = useState<'register' | 'update' | 'resolve' | 'getOwner' | null>(null);
   const [result, setResult] = useState<ResultState>(null);
 
   const { address: connectedWallet, isConnected } = useAccount();
@@ -44,6 +44,16 @@ export function ResolverCard() {
     },
   });
 
+  const { data: resolvedOwner, refetch: getOwner, isFetching: isFetchingOwner } = useReadContract({
+    abi: decentralizedDnsAbi,
+    address: DNS_CONTRACT_ADDRESS,
+    functionName: 'getOwner',
+    args: [domainName],
+    query: {
+      enabled: false,
+    },
+  });
+
   const { isLoading: isConfirming, isSuccess: isConfirmed } =
     useWaitForTransactionReceipt({
       hash,
@@ -59,10 +69,13 @@ export function ResolverCard() {
     if (isResolving) {
       setActionLoading('resolve');
       setResult(null);
+    } else if (isFetchingOwner) {
+      setActionLoading('getOwner');
+      setResult(null);
     } else {
       setActionLoading(null);
     }
-  }, [isResolving]);
+  }, [isResolving, isFetchingOwner]);
 
   useEffect(() => {
     if (isPending) {
@@ -93,7 +106,7 @@ export function ResolverCard() {
       }
       setActionLoading(null);
     }
-  }, [isConfirmed]);
+  }, [isConfirmed, firestore, domainName, ipAddress, connectedWallet, actionLoading]);
   
   useEffect(() => {
      if (contractError) {
@@ -111,7 +124,7 @@ export function ResolverCard() {
   }, [contractError]);
 
 
-  const handleAction = async (action: 'register' | 'update' | 'resolve') => {
+  const handleAction = async (action: 'register' | 'update' | 'resolve' | 'getOwner') => {
     if (!isConnected || !connectedWallet) {
       toast({
         variant: "destructive",
@@ -164,13 +177,24 @@ export function ResolverCard() {
         break;
       case 'resolve':
         const {data: ip} = await resolveDomain();
-        if (ip) {
+        if (ip && ip !== '0.0.0.0' && ip !== '') {
             setResult({
               type: 'info',
               message: `Resolved: ${domainName} → ${ip}`,
             });
           } else {
-            setResult({ type: 'error', message: 'Domain not found.' });
+            setResult({ type: 'error', message: 'Domain not found or not set.' });
+          }
+        break;
+      case 'getOwner':
+        const {data: owner} = await getOwner();
+        if (owner && owner !== '0x0000000000000000000000000000000000000000') {
+            setResult({
+              type: 'info',
+              message: `Owner: ${owner}`,
+            });
+          } else {
+            setResult({ type: 'error', message: 'Domain not registered.' });
           }
         break;
     }
@@ -204,7 +228,7 @@ export function ResolverCard() {
     }
   };
 
-  const isLoading = isPending || isConfirming || actionLoading === 'resolve';
+  const isLoading = isPending || isConfirming || actionLoading === 'resolve' || actionLoading === 'getOwner';
 
   return (
     <Card className="w-full max-w-lg animate-fade-in border-border/30 bg-card/60 backdrop-blur-lg shadow-2xl shadow-black/50">
@@ -237,18 +261,22 @@ export function ResolverCard() {
         </div>
       </CardContent>
       <CardFooter className="flex flex-col gap-4">
-        <div className="grid w-full grid-cols-1 gap-3 sm:grid-cols-3">
-          <Button onClick={() => handleAction('register')} className="transition-all hover:shadow-lg hover:shadow-primary/50" disabled={isLoading || isUserLoading || actionLoading === 'update' || actionLoading === 'resolve'}>
+        <div className="grid w-full grid-cols-2 gap-3 sm:grid-cols-4">
+          <Button onClick={() => handleAction('register')} className="transition-all hover:shadow-lg hover:shadow-primary/50" disabled={isLoading || isUserLoading || actionLoading === 'update' || actionLoading === 'resolve' || actionLoading === 'getOwner'}>
             {actionLoading === 'register' && isLoading ? <Loader2 className="animate-spin" /> : <PlusCircle />}
             Register
           </Button>
-          <Button onClick={() => handleAction('update')} variant="secondary" className="transition-all hover:shadow-lg hover:shadow-accent/50" disabled={isLoading || isUserLoading || actionLoading === 'register' || actionLoading === 'resolve'}>
+          <Button onClick={() => handleAction('update')} variant="secondary" className="transition-all hover:shadow-lg hover:shadow-accent/50" disabled={isLoading || isUserLoading || actionLoading === 'register' || actionLoading === 'resolve' || actionLoading === 'getOwner'}>
              {actionLoading === 'update' && isLoading ? <Loader2 className="animate-spin" /> : <RefreshCw />}
             Update
           </Button>
-          <Button onClick={() => handleAction('resolve')} variant="outline" className="transition-all hover:shadow-lg hover:shadow-white/20" disabled={isLoading || isUserLoading || actionLoading === 'register' || actionLoading === 'update'}>
+          <Button onClick={() => handleAction('resolve')} variant="outline" className="transition-all hover:shadow-lg hover:shadow-white/20" disabled={isLoading || isUserLoading || actionLoading === 'register' || actionLoading === 'update' || actionLoading === 'getOwner'}>
             {actionLoading === 'resolve' && isLoading ? <Loader2 className="animate-spin" /> : <ArrowRightCircle />}
             Resolve
+          </Button>
+          <Button onClick={() => handleAction('getOwner')} variant="outline" className="transition-all hover:shadow-lg hover:shadow-white/20" disabled={isLoading || isUserLoading || actionLoading === 'register' || actionLoading === 'update' || actionLoading === 'resolve'}>
+            {actionLoading === 'getOwner' && isLoading ? <Loader2 className="animate-spin" /> : <ShieldQuestion />}
+            Get Owner
           </Button>
         </div>
         <div className="h-14 w-full rounded-md border border-border/30 bg-black/30 p-4 flex items-center justify-center text-sm font-mono">
@@ -260,7 +288,7 @@ export function ResolverCard() {
           ) : result ? (
             <div className="flex items-center gap-2 animate-fade-in">
               <ResultIcon />
-              <span className={getResultTextColor()}>{result.message}</span>
+              <span className={`truncate ${getResultTextColor()}`}>{result.message}</span>
             </div>
           ) : (
             <span className="text-muted-foreground">Result will be displayed here...</span>
@@ -270,5 +298,3 @@ export function ResolverCard() {
     </Card>
   );
 }
-
-    
