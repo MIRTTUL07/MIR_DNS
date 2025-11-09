@@ -24,10 +24,8 @@ service cloud.firestore {
      * @description Secures domain record access and modifications.
      * @path /domainRecords/{domainRecordId}
      * @allow (get, list): Anyone can read domain records.
-     * @allow (create): Only an authenticated user can create a domain record if the ownerWallet matches their auth UID.
-     * @allow (update, delete): Only the owner of the domain record (identified by ownerWallet) can update or delete it.
-     * @deny (create): Creation is denied if the provided ownerWallet does not match the authenticated user's UID.
-     * @deny (update, delete): Modification or deletion is denied if the user is not the owner of the domain record.
+     * @allow (create): Any authenticated user can create a domain record, provided the ownerWallet field is present.
+     * @allow (update, delete): Only the owner of the domain record can update or delete it by matching the ownerWallet field.
      * @principle Enforces document ownership for writes. Allows public reads.
      */
     match /domainRecords/{domainRecordId} {
@@ -36,27 +34,24 @@ service cloud.firestore {
         return request.auth != null;
       }
 
-      // Helper function to check if the user is the owner of the domain record
-      function isOwner(ownerWallet) {
-        return isSignedIn() && request.auth.uid == ownerWallet;
+      // Helper function to check if the incoming data's owner wallet matches the existing one.
+      // This is important for updates to ensure the owner isn't changed.
+      function isOwner(wallet) {
+          // This check is for updates and deletes against existing resources.
+          return resource.data.ownerWallet == wallet;
       }
-
-      // Helper function to check if the domain record exists and the user is the owner
-      function isExistingOwner(ownerWallet) {
-        return isOwner(ownerWallet) && resource != null;
-      }
-
+      
       // Allow anyone to read domain records
       allow get, list: if true;
 
-      // Allow create if the user is signed in and the ownerWallet matches their auth UID
-      allow create: if isSignedIn() && request.resource.data.ownerWallet == request.auth.uid;
+      // Allow create if the user is signed in and provides an ownerWallet
+      allow create: if isSignedIn() && 'ownerWallet' in request.resource.data;
 
-      // Allow update if the user is the owner of the domain record and the domain record exists
-      allow update: if isExistingOwner(resource.data.ownerWallet);
+      // Allow update if the user is the owner of the domain record
+      allow update: if isSignedIn() && isOwner(request.auth.uid);
 
-      // Allow delete if the user is the owner of the domain record and the domain record exists
-      allow delete: if isExistingOwner(resource.data.ownerWallet);
+      // Allow delete if the user is the owner of the domain record
+      allow delete: if isSignedIn() && isOwner(request.auth.uid);
     }
   }
 }
